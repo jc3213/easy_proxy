@@ -21,7 +21,7 @@ const systemStorage = {
 };
 
 if (systemManifest.manifest_version === 3) {
-    importScripts('libs/easyproxy.js');
+    importScripts('easyproxy.js');
     setInterval(chrome.runtime.getPlatformInfo, 28000);
 }
 
@@ -31,9 +31,6 @@ let easyNetwork;
 let easyAction;
 let easyPreset;
 let easyReload;
-let easyMatch = new EasyProxy();
-let easyTempo = new EasyProxy();
-let easyExclude = new EasyProxy();
 let easyMode;
 let easyInspect = {};
 let easyDelayed;
@@ -46,18 +43,18 @@ chrome.runtime.onMessage.addListener((message, sender, response) => {
     let action = message.action;
     let params = message.params;
 
-    if (action === 'options_runtime') {
+    if (action === 'addon_options') {
         response(easyStorage);
         return;
     }
 
-    if (action === 'options_storage') {
+    if (action === 'commit_options') {
         storageUpdated(response, params);
         return true;
     }
 
-    if (action === 'options_script') {
-        let pacScript = easyMatch.getScript(params);
+    if (action === 'query_pacscript') {
+        let pacScript = EasyProxy.getScript(params);
         response(pacScript);
         return;
     }
@@ -75,7 +72,7 @@ function storageUpdated(response, json) {
         }
 
         if (json.proxies.includes(key)) {
-            easyMatch.addProxy(key, json[key]);
+            EasyProxy.addProxy(key, json[key]);
             continue;
         }
 
@@ -89,8 +86,7 @@ function storageUpdated(response, json) {
         let proxy = old_proxies[i];
 
         if (!json[proxy]) {
-            easyMatch.removeProxy(proxy);
-            easyTempo.removeProxy(proxy);
+            EasyProxy.removeProxy(proxy);
             removed.push(proxy);
         }
     }
@@ -155,11 +151,12 @@ chrome.runtime.onConnect.addListener((port) => {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
         let tab = tabs[0];
         let tabId = tab.id;
+        let routing = EasyProxy.routing;
 
         let params = {
-            match: easyMatch.routing,
-            tempo: easyTempo.routing,
-            exclude: easyExclude.routing,
+            match: routing[0],
+            tempo: routing[1],
+            exclude: routing[2],
             rules: [],
             hosts: [],
             error: [],
@@ -195,7 +192,7 @@ chrome.runtime.onConnect.addListener((port) => {
 
         if (action === 'popup_purge') {
             cacheRouting = {};
-            easyTempo.clearRules();
+            EasyProxy.clearTempRules();
             proxyDispatch();
             reloadTabs(params.tabId, params.url);
             return;
@@ -233,30 +230,36 @@ function popupSubmit(params) {
         let type = change.type;
         let proxy = change.proxy;
         let rule = change.rule;
-        let profile;
+        let action = change.action;
 
         if (type === 'match') {
             updated.add(proxy);
-            profile = easyMatch;
-        } else if (type === 'tempo') {
-            profile = easyTempo;
-        } else {
-            proxy = 'DIRECT';
-            profile = easyExclude;
-        }
 
-        if (change.action === 'add') {
-            profile.addRule(proxy, rule);
+            if (action === 'add') {
+                EasyProxy.addRule(proxy, rule);
+            } else {
+                EasyProxy.removeRule(proxy, rule);
+            }
+        } else if (type === 'tempo') {
+            if (action === 'add') {
+                EasyProxy.addTempRule(proxy, rule);
+            } else {
+                EasyProxy.removeTempRule(proxy, rule);
+            }
         } else {
-            profile.removeRule(proxy, rule);
+            if (action === 'add') {
+                EasyProxy.addDirectRule(proxy, rule);
+            } else {
+                EasyProxy.removeDirectRule(proxy, rule);
+            }
         }
     }
 
     for (let u of updated) {
-        easyStorage[u] = easyMatch.getRules(u);
+        easyStorage[u] = EasyProxy.getRules(u);
     }
 
-    easyStorage['exclude'] = easyExclude.getRules('DIRECT');
+    easyStorage['exclude'] = EasyProxy.getDirectRules();
     chrome.storage.local.set(easyStorage);
     cacheRouting = {};
     cacheExclude = {};
@@ -380,7 +383,7 @@ chrome.webRequest.onBeforeRequest.addListener((details) => {
     let routing = cacheRouting[host];
 
     if (routing === undefined) {
-        routing = easyMatch.findProxy(host) || easyTempo.findProxy(host);
+        routing = EasyProxy.findProxy(host);
         cacheRouting[host] = routing;
     }
 
@@ -417,14 +420,14 @@ chrome.webRequest.onErrorOccurred.addListener((details) => {
     let routing = cacheRouting[host];
 
     if (routing === undefined) {
-        routing = easyMatch.findProxy(host) || easyTempo.findProxy(host);
+        routing = EasyProxy.findProxy(host);
         cacheRouting[host] = routing;
     }
 
     let exclude = cacheExclude[host];
 
     if (exclude === undefined) {
-        exclude = easyExclude.findProxy(host);
+        exclude = EasyProxy.findDirect(host);
         cacheExclude[host] = exclude;
     }
 
@@ -435,13 +438,13 @@ chrome.webRequest.onErrorOccurred.addListener((details) => {
     let tabId = details.tabId;
 
     if (easyAction === 'match') {
-        easyMatch.addRule(easyPreset, host);
+        EasyProxy.addRule(easyPreset, host);
         clearTimeout(easyDelayed);
         easyDelayed = setTimeout(() => {
-            chrome.storage.local.set({ [easyPreset]: easyMatch.getRules(easyPreset) });
+            chrome.storage.local.set({ [easyPreset]: EasyProxy.getRules(easyPreset) });
         }, 3000);
     } else {
-        easyTempo.addRule(easyPreset, host);
+        EasyProxy.addTempRule(easyPreset, host);
     }
 
     proxyDispatch();
@@ -457,8 +460,8 @@ function storageDispatch(json) {
     easyPreset = json.preset;
     easyReload = json.reload;
     easyMode = json.mode;
-    easyExclude.addProxy('DIRECT', ['localhost', '127.0.0.1'].concat(json.exclude));
-    json.exclude = easyExclude.getRules('DIRECT');
+    EasyProxy.addDirectRule(['localhost', '127.0.0.1']);
+    json.exclude = EasyProxy.getDirectRules();
     proxyDispatch();
 }
 
@@ -474,8 +477,7 @@ chrome.storage.local.get(null, async (json) => {
 
     for (let i = 0, l = proxies.length; i < l; i++) {
         let proxy = proxies[i];
-        easyMatch.addProxy(proxy, storage[proxy]);
-        easyTempo.addProxy(proxy);
+        EasyProxy.addProxy(proxy, storage[proxy]);
     }
 
     storageDispatch(storage);
