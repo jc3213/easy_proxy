@@ -453,6 +453,7 @@ chrome.webRequest.onErrorOccurred.addListener((details) => {
 }, { urls: systemURLs });
 
 function storageDispatch(json) {
+    EasyProxy.addDirectRule(['localhost', '127.0.0.1'].concat(json.exclude));
     easyStorage = json;
     easyNetwork = json.network;
     easyHandler = new Set(json.handler);
@@ -460,8 +461,7 @@ function storageDispatch(json) {
     easyPreset = json.preset;
     easyReload = json.reload;
     easyMode = json.mode;
-    EasyProxy.addDirectRule(['localhost', '127.0.0.1'].concat(json.exclude));
-    json.exclude = EasyProxy.getDirectRules();
+    easyStorage.exclude = EasyProxy.getDirectRules();
     proxyDispatch();
 }
 
