@@ -371,7 +371,7 @@ function FindProxyForURL(url, host) {\n\
             return addProxyRule(tempMap, tempRules, proxy, rule);
         },
 
-        addDirectRule(rule) {
+        addSkipRule(rule) {
             return addRule(skipSet, skipRules, 'DIRECT', rule);
         },
 
