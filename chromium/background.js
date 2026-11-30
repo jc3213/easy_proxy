@@ -460,7 +460,7 @@ function storageDispatch(json) {
     easyPreset = json.preset;
     easyReload = json.reload;
     easyMode = json.mode;
-    EasyProxy.addDirectRule(['localhost', '127.0.0.1']);
+    EasyProxy.addDirectRule(['localhost', '127.0.0.1'].concat(json.exclude));
     json.exclude = EasyProxy.getDirectRules();
     proxyDispatch();
 }
