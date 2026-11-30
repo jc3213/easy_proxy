@@ -49,7 +49,7 @@ chrome.runtime.onMessage.addListener((message, sender, response) => {
     }
 
     if (action === 'commit_options') {
-        storageUpdated(response, params);
+        storageUpdated(params, response);
         return true;
     }
 
@@ -60,7 +60,7 @@ chrome.runtime.onMessage.addListener((message, sender, response) => {
     }
 });
 
-function storageUpdated(response, json) {
+function storageUpdated(json, response) {
     let removed = []
     let new_keys = Object.keys(json);
 
