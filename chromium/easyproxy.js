@@ -112,10 +112,6 @@ function FindProxyForURL(url, host) {\n\
     }
 
     function getRules(ruleMap, proxy) {
-        if (proxy === undefined) {
-            return;
-        }
-
         if (typeof proxy === 'string') {
             let ruleSet = ruleMap.get(proxy);
 
@@ -135,8 +131,8 @@ function FindProxyForURL(url, host) {\n\
         let result = {};
 
         for (let p of proxy) {
-            let ruleSet = ruleMap.get(p);
-            result[p] = Array.from(ruleSet);
+            let lastSet = ruleMap.get(p);
+            result[p] = Array.from(lastSet);
         }
 
         return result;
