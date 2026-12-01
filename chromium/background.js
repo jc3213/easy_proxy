@@ -91,6 +91,7 @@ function storageUpdated(json, response) {
         }
     }
 
+    EasyProxy.clearDirectRules();
     storageDispatch(json);
     cacheRouting = {};
     cacheExclude = {};
@@ -250,6 +251,7 @@ function popupSubmit(params) {
             if (action === 'add') {
                 EasyProxy.addDirectRule(rule);
             } else {
+                console.log(rule);
                 EasyProxy.removeDirectRule(rule);
             }
         }

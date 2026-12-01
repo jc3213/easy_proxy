@@ -393,7 +393,7 @@ function FindProxyForURL(url, host) {\n\
         },
 
         removeDirectRule(rule) {
-            return removeRule(skipMap, skipRules, 'DIRECT', rule);
+            return removeRule(skipSet, skipRules, 'DIRECT', rule);
         },
 
         hasRule(rule) {
