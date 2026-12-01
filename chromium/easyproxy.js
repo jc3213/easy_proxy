@@ -40,13 +40,13 @@ function FindProxyForURL(url, host) {\n\
 
     function addRule(ruleSet, RULES, proxy, rule) {
         if (Array.isArray(rule)) {
-            let added = [];
+            let added = false;
 
             for (let i = 0, l = rule.length; i < l; i++) {
                 let r = rule[i];
 
                 if (RULES[r] === undefined) {
-                    added.push(r);
+                    added = true;
                     RULES[r] = proxy;
                     ruleSet.add(r);
                 }
@@ -77,13 +77,13 @@ function FindProxyForURL(url, host) {\n\
 
     function removeRule(ruleSet, RULES, proxy, rule) {
         if (Array.isArray(rule)) {
-            let removed = [];
+            let removed = false;
 
             for (let i = 0, l = rule.length; i < l; i++) {
                 let r = rule[i];
 
                 if (RULES[r] === proxy) {
-                    removed.push(r);
+                    removed = true;
                     delete RULES[r];
                     ruleSet.delete(r);
                 }
@@ -112,22 +112,31 @@ function FindProxyForURL(url, host) {\n\
     }
 
     function getRules(ruleMap, proxy) {
-        let coreSet = ruleMap.get(proxy);
-
-        if (coreSet !== undefined) {
-            return Array.from(coreSet);
+        if (proxy === undefined) {
+            return;
         }
 
-        if (proxy !== null && proxy !== undefined) {
-            return [];
+        if (typeof proxy === 'string') {
+            let ruleSet = ruleMap.get(proxy);
+
+            if (ruleSet !== undefined) {
+                return Array.from(ruleSet);
+            }
+
+            return;
+        }
+
+        if (proxy === null) {
+            proxy = ruleMap.keys();
+        } else if (!Array.isArray(proxy)) {
+            return;
         }
 
         let result = {};
 
-        for (let entries of ruleMap) {
-            let proxy = entries[0];
-            let ruleSet = entries[1];
-            result[proxy] = Array.from(ruleSet);
+        for (let p of proxy) {
+            let ruleSet = ruleMap.get(p);
+            result[p] = Array.from(ruleSet);
         }
 
         return result;
@@ -371,7 +380,7 @@ function FindProxyForURL(url, host) {\n\
             return addProxyRule(tempMap, tempRules, proxy, rule);
         },
 
-        addSkipRule(rule) {
+        addDirectRule(rule) {
             return addRule(skipSet, skipRules, 'DIRECT', rule);
         },
 

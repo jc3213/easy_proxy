@@ -248,7 +248,7 @@ function popupSubmit(params) {
             }
         } else {
             if (action === 'add') {
-                EasyProxy.addSkipRule(proxy, rule);
+                EasyProxy.addDirectRule(proxy, rule);
             } else {
                 EasyProxy.removeDirectRule(proxy, rule);
             }
@@ -453,7 +453,7 @@ chrome.webRequest.onErrorOccurred.addListener((details) => {
 }, { urls: systemURLs });
 
 function storageDispatch(json) {
-    EasyProxy.addSkipRule(['localhost', '127.0.0.1'].concat(json.exclude));
+    EasyProxy.addDirectRule(['localhost', '127.0.0.1'].concat(json.exclude));
     easyStorage = json;
     easyNetwork = json.network;
     easyHandler = new Set(json.handler);
