@@ -248,9 +248,9 @@ function popupSubmit(params) {
             }
         } else {
             if (action === 'add') {
-                EasyProxy.addDirectRule(proxy, rule);
+                EasyProxy.addDirectRule(rule);
             } else {
-                EasyProxy.removeDirectRule(proxy, rule);
+                EasyProxy.removeDirectRule(rule);
             }
         }
     }
