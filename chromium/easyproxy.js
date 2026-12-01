@@ -9,7 +9,7 @@ const EasyProxy = (() => {
     let tempRules = {};
     let skipRules = {};
 
-    let pacScript = '\
+    let pacScript = '\n\
 function FindProxyForURL(url, host) {\n\
     for (;;) {\n\
         var proxy = RULES[host];\n\n\
