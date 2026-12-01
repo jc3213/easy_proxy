@@ -152,10 +152,12 @@ function FindProxyForURL(url, host) {\n\
         return rules;
     }
 
-    function clearRules(ruleSet, RULES) {
+    function clearRules(ruleSet, RULES, proxy) {
         if (ruleSet.size > 0) {
             for (let r of ruleSet) {
-                delete RULES[r];
+                if (RULES[r] === proxy) {
+                    delete RULES[r];
+                }
             }
 
             ruleSet.clear();
@@ -165,27 +167,23 @@ function FindProxyForURL(url, host) {\n\
     }
 
     function clearProxyRules(ruleMap, RULES, proxy) {
-        let ruleSet = ruleMap.get(proxy);
+        if (typeof proxy === 'string') {
+            let ruleSet = ruleMap.get(proxy);
 
-        if (ruleSet !== undefined) {
-            return clearRules(ruleSet, RULES);
+            if (ruleSet !== undefined) {
+                return clearRules(ruleSet, RULES, proxy);
+            }
         }
 
-        if (proxy !== null && proxy !== undefined) {
+        if (proxy === undefined || proxy === null) {
+            proxy = ruleMap.keys();
+        } else if (!Array.isArray(proxy)) {
             return false;
         }
 
-        for (let entries of ruleMap) {
-            let lastProxy = entries[0];
-            let lastSet = entries[1];
-
-            for (let l of lastSet) {
-                if (RULES[l] === lastProxy) {
-                    delete RULES[l];
-                }
-            }
-
-            lastSet.clear();
+        for (let p of proxy) {
+            let lastSet = ruleMap.get(p);
+            clearRules(lastSet, RULES, proxy);
         }
 
         return true;
@@ -441,7 +439,7 @@ function FindProxyForURL(url, host) {\n\
         },
 
         clearDirectRules() {
-            return clearRules(skipSet, skipRules);
+            return clearRules(skipSet, skipRules, 'DIRECT');
         }
     };
 })();
