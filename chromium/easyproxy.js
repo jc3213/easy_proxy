@@ -126,7 +126,7 @@ function FindProxyForURL(url, host) {\n\
             return;
         }
 
-        if (proxy === null) {
+        if (proxy === undefined || proxy === null) {
             proxy = ruleMap.keys();
         } else if (!Array.isArray(proxy)) {
             return;
